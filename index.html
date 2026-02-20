@@ -1,0 +1,632 @@
+import React, { useState, useEffect } from 'react';
+import { ChevronRight, ChevronDown, CheckCircle2, Circle, Clock, Plus, Edit2, Trash2, Beaker, FileEdit, Package, Code, TestTube, Rocket, Save } from 'lucide-react';
+
+const RoadmapCustom = () => {
+  const [expandedQuarters, setExpandedQuarters] = useState(['Q1 2026']);
+  const [expandedItems, setExpandedItems] = useState({});
+  const [roadmapData, setRoadmapData] = useState({
+    quarters: [
+      {
+        id: 'q1-2026',
+        name: 'Q1 2026',
+        items: [
+          { 
+            id: '1', 
+            title: 'Drug Testing', 
+            status: 'coding', 
+            priority: 'blocker',
+            dependency: 'standalone',
+            description: '',
+            notes: '',
+            startDate: '',
+            targetDate: ''
+          },
+          { 
+            id: '2', 
+            title: 'Worker Portal', 
+            status: 'testing', 
+            priority: 'critical',
+            dependency: 'standalone',
+            description: '',
+            notes: '',
+            startDate: '',
+            targetDate: ''
+          },
+          { 
+            id: '3', 
+            title: 'Hammertech Integration', 
+            status: 'grooming', 
+            priority: 'high',
+            dependency: 'standalone',
+            description: '',
+            notes: '',
+            startDate: '',
+            targetDate: ''
+          },
+          { 
+            id: '4', 
+            title: 'Background Screening', 
+            status: 'writing-requirements', 
+            priority: 'critical',
+            dependency: 'standalone',
+            description: '',
+            notes: '',
+            startDate: '',
+            targetDate: ''
+          },
+          { 
+            id: '5', 
+            title: 'Worker Profile Data + Consent Form Upgrade', 
+            status: 'estimating', 
+            priority: 'high',
+            dependency: 'standalone',
+            description: '',
+            notes: '',
+            startDate: '',
+            targetDate: ''
+          },
+          { 
+            id: '6', 
+            title: 'Facial Recognition', 
+            status: 'r&d', 
+            priority: 'medium',
+            dependency: 'standalone',
+            description: '',
+            notes: '',
+            startDate: '',
+            targetDate: ''
+          }
+        ]
+      },
+      {
+        id: 'q2-2026',
+        name: 'Q2 2026',
+        items: []
+      },
+      {
+        id: 'q3-2026',
+        name: 'Q3 2026',
+        items: []
+      },
+      {
+        id: 'q4-2026',
+        name: 'Q4 2026',
+        items: []
+      }
+    ]
+  });
+  const [editingDescriptions, setEditingDescriptions] = useState({});
+  const [newItemQuarter, setNewItemQuarter] = useState(null);
+
+  useEffect(() => {
+    loadRoadmap();
+  }, []);
+
+  const loadRoadmap = async () => {
+    // Force use of default data with 6 items including Facial Recognition
+    console.log('Using default data with 6 items');
+  };
+
+  const saveRoadmap = async (data) => {
+    setRoadmapData(data);
+    try {
+      await window.storage.set('taskflow-roadmap-data', JSON.stringify(data));
+    } catch (error) {
+      console.error('Error saving roadmap:', error);
+    }
+  };
+
+  const toggleQuarter = (quarter) => {
+    setExpandedQuarters(prev =>
+      prev.includes(quarter)
+        ? prev.filter(q => q !== quarter)
+        : [...prev, quarter]
+    );
+  };
+
+  const toggleItem = (itemId) => {
+    setExpandedItems(prev => ({
+      ...prev,
+      [itemId]: !prev[itemId]
+    }));
+  };
+
+  const updateItemStatus = (quarterId, itemId, newStatus) => {
+    const updated = {
+      ...roadmapData,
+      quarters: roadmapData.quarters.map(q =>
+        q.id === quarterId
+          ? {
+              ...q,
+              items: q.items.map(item =>
+                item.id === itemId ? { ...item, status: newStatus } : item
+              )
+            }
+          : q
+      )
+    };
+    saveRoadmap(updated);
+  };
+
+  const updateItemDescription = (quarterId, itemId, description) => {
+    const updated = {
+      ...roadmapData,
+      quarters: roadmapData.quarters.map(q =>
+        q.id === quarterId
+          ? {
+              ...q,
+              items: q.items.map(item =>
+                item.id === itemId ? { ...item, description } : item
+              )
+            }
+          : q
+      )
+    };
+    saveRoadmap(updated);
+    setEditingDescriptions(prev => ({ ...prev, [itemId]: false }));
+  };
+
+  const updateItem = (quarterId, itemId, updates) => {
+    const updated = {
+      ...roadmapData,
+      quarters: roadmapData.quarters.map(q =>
+        q.id === quarterId
+          ? {
+              ...q,
+              items: q.items.map(item =>
+                item.id === itemId ? { ...item, ...updates } : item
+              )
+            }
+          : q
+      )
+    };
+    saveRoadmap(updated);
+  };
+
+  const deleteItem = (quarterId, itemId) => {
+    const updated = {
+      ...roadmapData,
+      quarters: roadmapData.quarters.map(q =>
+        q.id === quarterId
+          ? { ...q, items: q.items.filter(item => item.id !== itemId) }
+          : q
+      )
+    };
+    saveRoadmap(updated);
+  };
+
+  const addItem = (quarterId, newItem) => {
+    const updated = {
+      ...roadmapData,
+      quarters: roadmapData.quarters.map(q =>
+        q.id === quarterId
+          ? { ...q, items: [...q.items, { ...newItem, id: Date.now().toString() }] }
+          : q
+      )
+    };
+    saveRoadmap(updated);
+    setNewItemQuarter(null);
+  };
+
+  const getStatusIcon = (status) => {
+    switch (status) {
+      case 'completed':
+        return <CheckCircle2 className="w-5 h-5 text-green-600" />;
+      case 'release-prep':
+        return <Rocket className="w-5 h-5 text-purple-600" />;
+      case 'testing':
+        return <TestTube className="w-5 h-5 text-orange-600" />;
+      case 'coding':
+        return <Code className="w-5 h-5 text-blue-600" />;
+      case 'estimating':
+      case 'grooming':
+        return <Package className="w-5 h-5 text-yellow-600" />;
+      case 'writing-requirements':
+        return <FileEdit className="w-5 h-5 text-indigo-600" />;
+      case 'r&d':
+        return <Beaker className="w-5 h-5 text-pink-600" />;
+      default:
+        return <Circle className="w-5 h-5 text-gray-400" />;
+    }
+  };
+
+  const getStatusLabel = (status) => {
+    const labels = {
+      'r&d': 'R&D',
+      'writing-requirements': 'Writing Requirements',
+      'grooming': 'Grooming',
+      'estimating': 'Estimating',
+      'coding': 'Coding',
+      'testing': 'Testing',
+      'release-prep': 'Release Prep',
+      'completed': 'Completed'
+    };
+    return labels[status] || status;
+  };
+
+  const getPriorityColor = (priority) => {
+    switch (priority) {
+      case 'blocker':
+        return 'bg-red-600 text-white';
+      case 'critical':
+        return 'bg-red-500 text-white';
+      case 'high':
+        return 'bg-orange-500 text-white';
+      case 'medium':
+        return 'bg-yellow-500 text-white';
+      case 'low':
+        return 'bg-blue-500 text-white';
+      case 'nice-to-have':
+        return 'bg-gray-400 text-white';
+      default:
+        return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  const getPriorityLabel = (priority) => {
+    const labels = {
+      'blocker': 'Blocker',
+      'critical': 'Critical',
+      'high': 'High',
+      'medium': 'Medium',
+      'low': 'Low',
+      'nice-to-have': 'Nice to Have'
+    };
+    return labels[priority] || priority;
+  };
+
+  const getDependencyColor = (dependency) => {
+    switch (dependency) {
+      case 'prerequisite':
+        return 'bg-purple-100 text-purple-800 border border-purple-300';
+      case 'standalone':
+        return 'bg-green-100 text-green-800 border border-green-300';
+      default:
+        return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  const getDependencyLabel = (dependency) => {
+    const labels = {
+      'prerequisite': 'Prerequisite',
+      'standalone': 'Standalone'
+    };
+    return labels[dependency] || dependency;
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-8">
+      <div className="max-w-6xl mx-auto">
+        <div className="bg-white rounded-xl shadow-lg p-8 mb-6">
+          <h1 className="text-4xl font-bold text-slate-800 mb-2">TaskFlow Product Roadmap</h1>
+          <p className="text-slate-600">2026 Development Plan • Last updated: {new Date().toLocaleDateString()}</p>
+          
+          <div className="mt-6 flex flex-wrap gap-3 text-sm">
+            <div className="flex items-center gap-2">
+              <Beaker className="w-4 h-4 text-pink-600" />
+              <span className="text-slate-600">R&D</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <FileEdit className="w-4 h-4 text-indigo-600" />
+              <span className="text-slate-600">Requirements</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Code className="w-4 h-4 text-blue-600" />
+              <span className="text-slate-600">Coding</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <TestTube className="w-4 h-4 text-orange-600" />
+              <span className="text-slate-600">Testing</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-green-600" />
+              <span className="text-slate-600">Completed</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          {roadmapData.quarters.map((quarter) => (
+            <div key={quarter.id} className="bg-white rounded-xl shadow-lg overflow-hidden">
+              <button
+                onClick={() => toggleQuarter(quarter.name)}
+                className="w-full px-8 py-5 flex items-center justify-between hover:bg-slate-50 transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  {expandedQuarters.includes(quarter.name) ? (
+                    <ChevronDown className="w-6 h-6 text-slate-600" />
+                  ) : (
+                    <ChevronRight className="w-6 h-6 text-slate-600" />
+                  )}
+                  <h2 className="text-2xl font-bold text-slate-800">{quarter.name}</h2>
+                  <span className="text-sm text-slate-500 ml-2">
+                    {quarter.items.length} {quarter.items.length === 1 ? 'item' : 'items'}
+                  </span>
+                </div>
+                <div className="flex gap-2">
+                  <span className="px-3 py-1 rounded-full bg-green-100 text-green-800 text-sm font-medium">
+                    {quarter.items.filter(i => i.status === 'completed').length} completed
+                  </span>
+                  <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-sm font-medium">
+                    {quarter.items.filter(i => i.status !== 'completed').length} in progress
+                  </span>
+                </div>
+              </button>
+
+              {expandedQuarters.includes(quarter.name) && (
+                <div className="px-8 pb-6 space-y-3">
+                  {quarter.items.map((item) => (
+                    <div key={item.id} className="border border-slate-200 rounded-lg overflow-hidden hover:shadow-md transition-shadow">
+                      <div
+                        className="p-5 cursor-pointer hover:bg-slate-50"
+                        onClick={() => toggleItem(item.id)}
+                      >
+                        <div className="flex items-start justify-between">
+                          <div className="flex items-start gap-4 flex-1">
+                            {getStatusIcon(item.status)}
+                            <div className="flex-1">
+                              <div className="flex items-center gap-3 mb-2">
+                                <div className="flex items-center gap-2">
+                                  {expandedItems[item.id] ? (
+                                    <ChevronDown className="w-5 h-5 text-slate-600" />
+                                  ) : (
+                                    <ChevronRight className="w-5 h-5 text-slate-600" />
+                                  )}
+                                  <h3 className="text-lg font-semibold text-slate-800">{item.title}</h3>
+                                </div>
+                                <span className={`px-2 py-1 rounded text-xs font-bold uppercase ${getPriorityColor(item.priority)}`}>
+                                  {getPriorityLabel(item.priority)}
+                                </span>
+                                <span className={`px-2 py-1 rounded text-xs font-medium ${getDependencyColor(item.dependency)}`}>
+                                  {getDependencyLabel(item.dependency)}
+                                </span>
+                                {item.targetDate && (
+                                  <span className="px-2 py-1 rounded bg-slate-200 text-slate-700 text-xs font-medium">
+                                    Target: {item.targetDate}
+                                  </span>
+                                )}
+                              </div>
+                              {!expandedItems[item.id] && item.description && (
+                                <p className="text-slate-600 text-sm line-clamp-2">{item.description}</p>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 ml-4">
+                            <select
+                              value={item.status}
+                              onChange={(e) => {
+                                e.stopPropagation();
+                                updateItemStatus(quarter.id, item.id, e.target.value);
+                              }}
+                              onClick={(e) => e.stopPropagation()}
+                              className="px-3 py-1 rounded border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            >
+                              <option value="r&d">R&D</option>
+                              <option value="writing-requirements">Writing Requirements</option>
+                              <option value="grooming">Grooming</option>
+                              <option value="estimating">Estimating</option>
+                              <option value="coding">Coding</option>
+                              <option value="testing">Testing</option>
+                              <option value="release-prep">Release Prep</option>
+                              <option value="completed">Completed</option>
+                            </select>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                deleteItem(quarter.id, item.id);
+                              }}
+                              className="p-2 hover:bg-red-50 rounded transition-colors"
+                              title="Delete item"
+                            >
+                              <Trash2 className="w-4 h-4 text-red-600" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      {expandedItems[item.id] && (
+                        <div className="px-5 pb-5 pt-2 bg-slate-50 border-t border-slate-200">
+                          <div className="space-y-4">
+                            <div>
+                              <div className="flex items-center justify-between mb-2">
+                                <label className="text-xs font-semibold text-slate-500 uppercase">Description</label>
+                                {editingDescriptions[item.id] ? (
+                                  <button
+                                    onClick={() => {
+                                      const textarea = document.getElementById(`desc-${item.id}`);
+                                      updateItemDescription(quarter.id, item.id, textarea.value);
+                                    }}
+                                    className="flex items-center gap-1 px-2 py-1 bg-blue-600 text-white text-xs rounded hover:bg-blue-700"
+                                  >
+                                    <Save className="w-3 h-3" />
+                                    Save
+                                  </button>
+                                ) : (
+                                  <button
+                                    onClick={() => setEditingDescriptions(prev => ({ ...prev, [item.id]: true }))}
+                                    className="flex items-center gap-1 px-2 py-1 bg-slate-200 text-slate-700 text-xs rounded hover:bg-slate-300"
+                                  >
+                                    <Edit2 className="w-3 h-3" />
+                                    Edit
+                                  </button>
+                                )}
+                              </div>
+                              {editingDescriptions[item.id] ? (
+                                <textarea
+                                  id={`desc-${item.id}`}
+                                  defaultValue={item.description}
+                                  className="w-full px-3 py-2 border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                                  rows={4}
+                                  placeholder="Enter a detailed description..."
+                                />
+                              ) : (
+                                <div className="text-sm text-slate-700 bg-white p-3 rounded border border-slate-200">
+                                  {item.description || 'No description provided'}
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                <label className="text-xs font-semibold text-slate-500 uppercase block mb-1">Priority</label>
+                                <select
+                                  value={item.priority}
+                                  onChange={(e) => updateItem(quarter.id, item.id, { priority: e.target.value })}
+                                  className="w-full px-2 py-1 border border-slate-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                >
+                                  <option value="blocker">Blocker</option>
+                                  <option value="critical">Critical</option>
+                                  <option value="high">High</option>
+                                  <option value="medium">Medium</option>
+                                  <option value="low">Low</option>
+                                  <option value="nice-to-have">Nice to Have</option>
+                                </select>
+                              </div>
+                              <div>
+                                <label className="text-xs font-semibold text-slate-500 uppercase block mb-1">Dependency</label>
+                                <select
+                                  value={item.dependency}
+                                  onChange={(e) => updateItem(quarter.id, item.id, { dependency: e.target.value })}
+                                  className="w-full px-2 py-1 border border-slate-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                >
+                                  <option value="standalone">Standalone</option>
+                                  <option value="prerequisite">Prerequisite</option>
+                                </select>
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                <label className="text-xs font-semibold text-slate-500 uppercase block mb-1">Status</label>
+                                <div className="text-sm text-slate-700 px-2 py-1 bg-white border border-slate-200 rounded">
+                                  {getStatusLabel(item.status)}
+                                </div>
+                              </div>
+                              <div>
+                                <label className="text-xs font-semibold text-slate-500 uppercase block mb-1">Start Date</label>
+                                <input
+                                  type="date"
+                                  value={item.startDate}
+                                  onChange={(e) => updateItem(quarter.id, item.id, { startDate: e.target.value })}
+                                  className="w-full px-2 py-1 border border-slate-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                />
+                              </div>
+                            </div>
+
+                            <div>
+                              <label className="text-xs font-semibold text-slate-500 uppercase block mb-1">Target Date</label>
+                              <input
+                                type="date"
+                                value={item.targetDate}
+                                onChange={(e) => updateItem(quarter.id, item.id, { targetDate: e.target.value })}
+                                className="w-full px-2 py-1 border border-slate-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+
+                  {newItemQuarter === quarter.id ? (
+                    <AddItemForm
+                      onAdd={(item) => addItem(quarter.id, item)}
+                      onCancel={() => setNewItemQuarter(null)}
+                    />
+                  ) : (
+                    <button
+                      onClick={() => setNewItemQuarter(quarter.id)}
+                      className="w-full border-2 border-dashed border-slate-300 rounded-lg p-4 text-slate-600 hover:border-slate-400 hover:text-slate-700 transition-colors flex items-center justify-center gap-2"
+                    >
+                      <Plus className="w-5 h-5" />
+                      Add Item
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const AddItemForm = ({ onAdd, onCancel }) => {
+  const [formData, setFormData] = useState({
+    title: '',
+    description: '',
+    notes: '',
+    status: 'r&d',
+    priority: 'medium',
+    dependency: 'standalone',
+    startDate: '',
+    targetDate: ''
+  });
+
+  const handleSubmit = () => {
+    if (formData.title.trim()) {
+      onAdd(formData);
+    }
+  };
+
+  return (
+    <div className="border-2 border-blue-300 rounded-lg p-5 bg-blue-50">
+      <div className="space-y-3">
+        <input
+          type="text"
+          placeholder="Item title"
+          value={formData.title}
+          onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+          className="w-full px-3 py-2 border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+          autoFocus
+        />
+        <textarea
+          placeholder="Description"
+          value={formData.description}
+          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+          className="w-full px-3 py-2 border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+          rows={2}
+        />
+        <div className="flex gap-3">
+          <select
+            value={formData.priority}
+            onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
+            className="px-3 py-2 border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="blocker">Blocker</option>
+            <option value="critical">Critical</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+            <option value="nice-to-have">Nice to Have</option>
+          </select>
+          <select
+            value={formData.dependency}
+            onChange={(e) => setFormData({ ...formData, dependency: e.target.value })}
+            className="px-3 py-2 border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="standalone">Standalone</option>
+            <option value="prerequisite">Prerequisite</option>
+          </select>
+        </div>
+        <div className="flex gap-2 justify-end">
+          <button
+            onClick={onCancel}
+            className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={handleSubmit}
+            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors"
+          >
+            Add Item
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default RoadmapCustom;
